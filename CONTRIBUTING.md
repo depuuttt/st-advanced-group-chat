@@ -42,7 +42,7 @@ If you develop with an AI coding agent (Claude Code, Codex, or any other), give 
 
 3. Check that `.gitignore` ignores `LOCAL.md`. This repository's `.gitignore` already does; keep it that way if you fork.
 
-The committed guidance files (`CLAUDE.md`, `AGENTS.md`) instruct every agent to read `LOCAL.md` at the start of a session, so the paths are available to whichever tool you use without ever being committed.
+The committed guidance file (`AGENTS.md`) instructs every agent to read `LOCAL.md` at the start of a session, so the paths are available to whichever tool you use without ever being committed.
 
 ## Where extensions live on disk
 
@@ -56,7 +56,7 @@ SillyTavern loads third-party extensions from `<SillyTavern>/data/<user>/extensi
 - New group-chat features land as a new `src/` module plus a `registerFeature` call in `index.js` — not by editing existing modules. See `AGENTS.md` for the architecture.
 - In observer-driven refresh/sync passes, guard every DOM write (write only when the value changed) and reuse listener-bound elements instead of re-creating them — see `docs/debugging-playbook.md` for why, and the "zero DOM writes on a second pass" test each such pass needs.
 - Every entry into SillyTavern APIs (`getContext`, `Popup`, event source, `document`) reads them lazily and degrades to a `console.warn` prefixed `[st_advanced_group_chat]` — the extension must never take the host app down.
-- `AGENTS.md` is the single source of shared guidance; `CLAUDE.md` is only a pointer to it. Edit `AGENTS.md`, not both; `test/sync.test.js` fails if `CLAUDE.md` grows back into a mirrored copy.
+- `AGENTS.md` is the single source of shared guidance. Edit it; there is no second guidance file to keep in sync.
 - If you change documented user-facing behavior, update `README.md` in the same commit or `test/readme.test.js` fails.
 
 ## Pull requests

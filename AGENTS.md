@@ -1,6 +1,6 @@
 # AGENTS.md
 
-This file contains the shared, tool-agnostic guidance for coding assistants working in this repository. [`CLAUDE.md`](CLAUDE.md) is a minimal pointer to it; update this file, not both.
+This file contains the shared, tool-agnostic guidance for coding assistants working in this repository. It is the sole guidance file; tools that read a different filename should be configured to load this one.
 
 ## What this is
 
