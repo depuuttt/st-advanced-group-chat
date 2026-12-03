@@ -14,6 +14,8 @@ A work-in-progress SillyTavern UI extension that adds features to group chats. P
 
 ## Architecture
 
+**Language level: modern JavaScript (ES2020+), not ES5.** Write plain ES modules (`import`/`export`), `const`/`let`, arrow functions, template literals, optional chaining (`?.`), and `async`/`await` freely. There is no transpiler, bundler, or build step — whatever you write is what the browser executes — so do not add ES5 idioms (`var`, `function` declarations for scoping, `arguments`, `.prototype` helper shims) or try to transpile anything away.
+
 Entry point is [index.js](index.js) (the `js` referenced by [manifest.json](manifest.json)); all feature code lives in `src/`.
 
 **Feature registry.** Each feature module exports `init`/`dispose` functions and is registered in `index.js` via `registerFeature({ name, init, dispose })`. `onExtensionReady` (wired to SillyTavern's `APP_READY` by `src/extension-lifecycle.js`) runs every `init` exactly once, guards each with try/catch, and `disposeExtension` runs every `dispose` newest-first. New group-chat features should be added as a new `src/` module plus a `registerFeature` call — not by editing existing modules.

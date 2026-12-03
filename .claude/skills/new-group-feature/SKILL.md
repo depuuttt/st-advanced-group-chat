@@ -9,7 +9,7 @@ The recipe below is condensed from AGENTS.md; it is the contract, not a suggesti
 
 ## Recipe
 
-1. **Module** — create `src/<kebab-name>.js` exporting `init`/`dispose`. Every entry into SillyTavern APIs (`getContext`, `Popup`, event source, `document`) is read lazily per call and degrades to `console.warn('[st_advanced_group_chat]', ...)` on failure — never throw into the host app. `dispose` must fully undo `init`: remove event listeners, disconnect observers, remove inserted DOM.
+1. **Module** — create `src/<kebab-name>.js` exporting `init`/`dispose`, in modern JavaScript (ES2020+ ES modules — `import`/`export`, `const`/`let`, arrows, template literals, optional chaining; no ES5 idioms, no transpilation). Every entry into SillyTavern APIs (`getContext`, `Popup`, event source, `document`) is read lazily per call and degrades to `console.warn('[st_advanced_group_chat]', ...)` on failure — never throw into the host app. `dispose` must fully undo `init`: remove event listeners, disconnect observers, remove inserted DOM.
 2. **Register** — in `index.js`, add `registerFeature({ name: '<kebab-name>', init, dispose })`. Do not wire anything up from inside other modules.
 3. **Tests** — create `test/<kebab-name>.test.js`:
    - Drive everything through `createFakeSillyTavern()` from `test-helpers/fake-sillytavern.js`, installed on `globalThis.SillyTavern`, emitting fake events like `fake.emit('group_member_drafted', 0)`.
