@@ -48,3 +48,15 @@ If an element is visible but real clicks do nothing while unit tests and program
 ## Design docs and SillyTavern reference
 
 `docs/superpowers/` holds specs and implementation plans (per-member models, deferred minors). No SillyTavern reference docs are vendored into this repo: consult the SillyTavern source or its docs on your machine. If a gitignored `LOCAL.md` exists at the repository root, read it first — it points at the local SillyTavern checkout (see [CONTRIBUTING.md](CONTRIBUTING.md) to create your own).
+
+## jcodemunch MCP server
+
+This repo is indexed by the jcodemunch MCP server (repo id `depuuttt/st-advanced-group-chat`, tools prefixed `mcp__jcodemunch__`; if it is unreachable, fall back to built-in Grep/Read). Use it for cross-file questions — who calls a symbol, what a change breaks, call graphs — through its three-verb front door: `route` (task in plain words → action), `menu` (browse the catalog), `order(action, args)` (dispatch). `route` only maps the task; to walk a call graph, pass an explicit `symbol_id` from `search_symbols` to `get_call_hierarchy`.
+
+**Coverage:** all 25 `.js` files are fully symbol-indexed; JSON keys (`manifest.json`, `package.json`) and CSS selectors (`style.css`) are indexed as symbols too (the missing css/json extractors only weaken the import graph / dead-code analysis for those files). **Markdown is not indexed at all** — README.md, AGENTS.md, and everything in `docs/` (including any code snippets inside them) are invisible to it; use Grep/Read there. This is a small repo: for a known name or a file you are already editing, Grep/Read is as cheap.
+
+After non-trivial edits, re-index (incremental; reports "No changes detected" on no-ops):
+
+```
+order("index_folder", { path: ".", allow_state_change: true })
+```
