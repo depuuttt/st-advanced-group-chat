@@ -95,6 +95,5 @@ Two practical notes for driving the real install:
   scratch, not fixtures.
 
 An earlier version of these scripts was used for the 2026-11-25 diagnosis; the
-recipe above is the distilled form. Related background: the case study is
-`docs/superpowers/specs/2026-11-25-hide-member-avatars-design.md` plus commit
-`dcc9c15`, and the same-session fix pattern lives in `src/hide-member-avatars.js`.
+recipe above is the distilled form. The fix was recorded in commit `dcc9c15`,
+and the same-session fix pattern lives in `src/hide-member-avatars.js`.
