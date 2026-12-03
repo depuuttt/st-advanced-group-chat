@@ -1,0 +1,25 @@
+{
+    "permissions": {
+        "allow": [
+            "Bash(npm test:*)",
+            "Bash(node --test:*)",
+            "Bash(node .claude/hooks/:*)",
+            "Bash(git status:*)",
+            "Bash(git diff:*)",
+            "Bash(git log:*)"
+        ]
+    },
+    "hooks": {
+        "PostToolUse": [
+            {
+                "matcher": "Edit|Write",
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": "node .claude/hooks/run-tests.mjs"
+                    }
+                ]
+            }
+        ]
+    }
+}
