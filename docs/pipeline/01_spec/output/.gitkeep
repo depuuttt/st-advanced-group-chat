@@ -1,0 +1,2 @@
+# Keeps this empty folder in git so the pipeline contracts' input paths resolve in fresh clones.
+# A spec.md here is what marks 01_spec complete; this placeholder does not count as one.

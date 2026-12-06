@@ -53,11 +53,13 @@ SillyTavern loads third-party extensions from `<SillyTavern>/data/<user>/extensi
 
 ## Code conventions
 
-- New group-chat features land as a new `src/` module plus a `registerFeature` call in `index.js` — not by editing existing modules. See `AGENTS.md` for the architecture.
-- In observer-driven refresh/sync passes, guard every DOM write (write only when the value changed) and reuse listener-bound elements instead of re-creating them — see `docs/debugging-playbook.md` for why, and the "zero DOM writes on a second pass" test each such pass needs.
-- Every entry into SillyTavern APIs (`getContext`, `Popup`, event source, `document`) reads them lazily and degrades to a `console.warn` prefixed `[st_advanced_group_chat]` — the extension must never take the host app down.
-- `AGENTS.md` is the single source of shared guidance. Edit it; there is no second guidance file to keep in sync.
-- If you change documented user-facing behavior, update `README.md` in the same commit or `test/readme.test.js` fails.
+`AGENTS.md` is the entry point (routing only); each convention has exactly one home under `docs/` — edit the home, leave a pointer, never a copy:
+
+- Architecture and the feature registry: `docs/architecture.md`. New group-chat features land as a new `src/` module plus a `registerFeature` call in `index.js` — not by editing existing modules.
+- The stage contracts a feature run walks through: `docs/pipeline/` (spec → build → document → verify).
+- How code is written (language level, error handling, the DOM refresh/sync rules): `docs/conventions.md`.
+- Why those DOM rules exist, and the recipe for verifying against a real SillyTavern install: `docs/debugging-playbook.md`.
+- The suite, its fakes, and the required "zero DOM writes on a second pass" test for every refresh/sync pass: `docs/testing.md`. If you change documented user-facing behavior, update `README.md` in the same commit or `test/readme.test.js` fails.
 
 ## Pull requests
 

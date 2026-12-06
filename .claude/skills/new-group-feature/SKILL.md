@@ -5,7 +5,7 @@ description: Scaffold a new SillyTavern group-chat feature for this extension �
 
 # New group-chat feature
 
-The recipe below is condensed from AGENTS.md; it is the contract, not a suggestion. Read AGENTS.md and docs/debugging-playbook.md before deviating.
+The recipe below is the `02_build` stage of `docs/pipeline/` in condensed form; it is the contract, not a suggestion. Read `docs/architecture.md`, `docs/conventions.md`, and `docs/testing.md` before deviating.
 
 ## Recipe
 
@@ -25,3 +25,4 @@ The recipe below is condensed from AGENTS.md; it is the contract, not a suggesti
 - Toolbar contributor (simplest): `src/hide-member-avatars.js`
 - Event-driven behavior module: `src/request-routing.js`
 - Shared toolbar infrastructure: `src/member-list-toolbar.js`
+- Stage contracts for the full run: `docs/pipeline/` (01_spec → 02_build → 03_document → 04_verify)
