@@ -2,14 +2,15 @@
  * One toggle in the shared member-list toolbar hides every avatar in that
  * group's member lists (the group editor and its popout share the markup).
  *
- * The toolbar strip, its MutationObserver + rAF refresh loop, and editor-group
- * tracking live in `member-list-toolbar.js`; this module is a contributor that
- * seats one button and applies the hidden state. Hiding is pure CSS: a class on
- * each `.rm_group_members` container collapses the `.avatar` blocks, so
- * SillyTavern's row rebuilds cannot undo it.
+ * The toolbar strip and its MutationObserver + rAF refresh loop live in
+ * `member-list-toolbar.js`, and editor-group tracking in `editor-group.js`;
+ * this module is a contributor that seats one button and applies the hidden
+ * state. Hiding is pure CSS: a class on each `.rm_group_members` container
+ * collapses the `.avatar` blocks, so SillyTavern's row rebuilds cannot undo it.
  */
 
 import { getSettings, getHideAvatars, setHideAvatars } from './model-overrides.js';
+import { getEditorGroupId } from './editor-group.js';
 import { translateText } from './member-model-button.js';
 import {
     MEMBER_LIST_SELECTOR,
@@ -17,7 +18,6 @@ import {
     unregisterToolbarButton,
     syncMemberToolbar,
     createToggleButton,
-    getEditorGroupId,
 } from './member-list-toolbar.js';
 
 const BUTTON_CLASS = 'st-agc-hide-avatars-button';
@@ -130,7 +130,8 @@ export function syncHideAvatarUI() {
 
 /**
  * Feature init: register this contributor with the shared toolbar, which starts
- * the observer and `groupSelected` listener on the first registration.
+ * the observer and the editor-group change subscription on the first
+ * registration.
  *
  * @returns {void}
  */
@@ -151,8 +152,8 @@ export function initHideMemberAvatars() {
 
 /**
  * Feature dispose: unregister this contributor. As the last contributor, the
- * shared module also removes the toolbar, disconnects the observer, and clears
- * the tracked editor group.
+ * shared module also removes the toolbar, disconnects the observer, and
+ * releases its editor-group subscription.
  *
  * @returns {void}
  */

@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createFakeSillyTavern } from '../test-helpers/fake-sillytavern.js';
 import { makeElement, installDocument } from '../test-helpers/fake-dom.js';
-import { handleGroupSelected, syncMemberToolbar, __resetEditorGroupIdForTests } from '../src/member-list-toolbar.js';
+import { syncMemberToolbar } from '../src/member-list-toolbar.js';
+import { handleGroupSelected, __resetEditorGroupIdForTests } from '../src/editor-group.js';
 import {
     getToggleState as getAvatarToggleState,
     initHideMemberAvatars,

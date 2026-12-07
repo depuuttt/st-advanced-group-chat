@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createFakeSillyTavern } from '../test-helpers/fake-sillytavern.js';
 import { makeElement, installDocument } from '../test-helpers/fake-dom.js';
-import { handleGroupSelected, __resetEditorGroupIdForTests } from '../src/member-list-toolbar.js';
+import { handleGroupSelected, __resetEditorGroupIdForTests } from '../src/editor-group.js';
 import {
     getToggleState,
     syncHideAvatarUI,

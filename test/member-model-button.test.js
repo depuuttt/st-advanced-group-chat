@@ -1,7 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createFakeSillyTavern } from '../test-helpers/fake-sillytavern.js';
+import { makeElement } from '../test-helpers/fake-dom.js';
 import { getModelOverride } from '../src/model-overrides.js';
+import { handleGroupSelected, __resetEditorGroupIdForTests } from '../src/editor-group.js';
 import {
     getButtonState,
     resolveMemberAvatarId,
@@ -9,6 +11,7 @@ import {
     mutationsTouchMemberList,
     handleButtonKeydown,
     translateText,
+    refreshMemberModelButtons,
     initMemberModelButtons,
     disposeMemberModelButtons,
 } from '../src/member-model-button.js';
@@ -49,6 +52,68 @@ function installSillyTavern({ modelOverrides = {}, popupResult = null } = {}) {
     fake.context.extensionSettings.st_advanced_group_chat = { modelOverrides };
     fake.state.popupResult = popupResult;
     return { fake, restore };
+}
+
+/**
+ * Installs a fake SillyTavern plus a fake document whose member list holds one
+ * Alice row, so `refreshMemberModelButtons` can inject and drive its button.
+ *
+ * `chatGroupId` is the group whose chat is open; `editorGroupId` is the group
+ * the editor shows (via the real `groupSelected` handler). Leaving the latter
+ * unset exercises the chat-group fallback.
+ */
+function installMemberRowDocument({
+    modelOverrides = {},
+    popupResult = null,
+    chatGroupId = GROUP,
+    editorGroupId = null,
+} = {}) {
+    const fake = createFakeSillyTavern({ groupId: chatGroupId, characters: [ALICE] });
+    const restoreFake = fake.install();
+    fake.context.extensionSettings.st_advanced_group_chat = { modelOverrides };
+    fake.state.popupResult = popupResult;
+
+    const row = makeElement('div');
+    row.classList.add('group_member');
+    row.setAttribute('data-id', ALICE.avatar);
+    const iconSlot = makeElement('div');
+    iconSlot.classList.add('group_member_icon');
+    row.appendChild(iconSlot);
+
+    const created = [];
+    const doc = {
+        body: {},
+        createElement: (tag) => {
+            const el = makeElement(tag);
+            created.push(el);
+            return el;
+        },
+        querySelectorAll: (selector) => {
+            if (selector === '.rm_group_members .group_member') return [row];
+            if (selector === '.rm_group_members .right_menu_button') {
+                return created.filter((el) => el.classList.contains('right_menu_button'));
+            }
+            const cls = selector.startsWith('.') ? selector.slice(1) : null;
+            return cls ? created.filter((el) => el.classList.contains(cls)) : [];
+        },
+    };
+
+    const previousDocument = globalThis.document;
+    globalThis.document = doc;
+    __resetEditorGroupIdForTests();
+    if (editorGroupId) {
+        handleGroupSelected({ detail: { id: editorGroupId } });
+    }
+
+    const restore = () => {
+        disposeMemberModelButtons();
+        if (previousDocument === undefined) delete globalThis.document;
+        else globalThis.document = previousDocument;
+        __resetEditorGroupIdForTests();
+        restoreFake();
+    };
+
+    return { fake, row, iconSlot, doc, restore };
 }
 
 test('getButtonState marks a member with no override as unset', () => {
@@ -282,6 +347,137 @@ test('getButtonState titles are produced through the translation helper', () => 
     try {
         assert.equal(getButtonState('gpt-5').title, 'Model: gpt-5');
         assert.equal(getButtonState('').title, 'Set a model for this member');
+    } finally {
+        restore();
+    }
+});
+
+test('the model button reflects the editor group override, not the open chat group', () => {
+    const { iconSlot, restore } = installMemberRowDocument({
+        modelOverrides: {
+            [GROUP]: { [ALICE.avatar]: 'chat-model' },
+            'group-2': { [ALICE.avatar]: 'editor-model' },
+        },
+        editorGroupId: 'group-2',
+    });
+    try {
+        refreshMemberModelButtons();
+
+        const button = iconSlot.querySelector('.st-agc-model-button');
+        assert.ok(button, 'the model button was injected');
+        assert.ok(button.classList.contains('has_override'), 'the editor group override marked off');
+        assert.equal(button.title, 'Model: editor-model');
+    } finally {
+        restore();
+    }
+});
+
+test('clicking the model button saves under the group the editor shows', async () => {
+    const { fake, iconSlot, restore } = installMemberRowDocument({
+        popupResult: 'editor-model',
+        editorGroupId: 'group-2',
+    });
+    try {
+        refreshMemberModelButtons();
+        iconSlot.querySelector('.st-agc-model-button').click();
+
+        // The popup is async; give its continuation a turn.
+        await new Promise((resolve) => setTimeout(resolve, 0));
+
+        const settings = fake.context.extensionSettings.st_advanced_group_chat;
+        assert.equal(getModelOverride(settings, 'group-2', ALICE.avatar), 'editor-model');
+        assert.equal(getModelOverride(settings, GROUP, ALICE.avatar), '', 'the open chat group was left alone');
+    } finally {
+        restore();
+    }
+});
+
+test('a click with no group available stays silent', async () => {
+    const { fake, iconSlot, restore } = installMemberRowDocument({ chatGroupId: null, popupResult: 'never-used' });
+    try {
+        refreshMemberModelButtons();
+        iconSlot.querySelector('.st-agc-model-button').click();
+
+        await new Promise((resolve) => setTimeout(resolve, 0));
+
+        assert.equal(fake.state.popupCalls.length, 0, 'no dialog opened without a group');
+        assert.equal(fake.state.saveCount, 0, 'nothing was saved');
+    } finally {
+        restore();
+    }
+});
+
+test('a dead cloned model button is replaced with a live one', () => {
+    const { iconSlot, restore } = installMemberRowDocument();
+    // The popout copies the drawer markup: the clone carries the classes but
+    // no listeners, so the refresh must not keep it.
+    const clone = makeElement('div');
+    clone.className = 'right_menu_button st-agc-model-button fa-solid fa-lg fa-robot';
+    iconSlot.appendChild(clone);
+    try {
+        refreshMemberModelButtons();
+
+        const buttons = iconSlot.querySelectorAll('.st-agc-model-button');
+        assert.equal(buttons.length, 1, 'exactly one button remains');
+        assert.notEqual(buttons[0], clone, 'the dead clone was replaced');
+        assert.ok(clone._removed, 'the dead clone was removed');
+    } finally {
+        restore();
+    }
+});
+
+test('a second refresh pass over unchanged buttons performs zero DOM writes', () => {
+    const { iconSlot, doc, restore } = installMemberRowDocument({
+        modelOverrides: { [GROUP]: { [ALICE.avatar]: 'model-1' } },
+    });
+    try {
+        refreshMemberModelButtons();
+        const button = iconSlot.querySelector('.st-agc-model-button');
+
+        let writes = 0;
+        const originalCreateElement = doc.createElement;
+        doc.createElement = (tag) => {
+            writes += 1;
+            return originalCreateElement(tag);
+        };
+        const originalPrepend = iconSlot.prepend;
+        iconSlot.prepend = (child) => {
+            writes += 1;
+            return originalPrepend(child);
+        };
+        const originalAdd = button.classList.add;
+        const originalRemove = button.classList.remove;
+        const originalToggle = button.classList.toggle;
+        button.classList.add = (...names) => {
+            if (names.some((name) => !button.classList.contains(name))) writes += 1;
+            return originalAdd(...names);
+        };
+        button.classList.remove = (...names) => {
+            if (names.some((name) => button.classList.contains(name))) writes += 1;
+            return originalRemove(...names);
+        };
+        button.classList.toggle = (cls, force) => {
+            const next = force === undefined ? !button.classList.contains(cls) : Boolean(force);
+            if (button.classList.contains(cls) !== next) writes += 1;
+            return originalToggle(cls, force);
+        };
+        const wrapText = (el, prop) => {
+            let value = el[prop];
+            Object.defineProperty(el, prop, {
+                configurable: true,
+                get: () => value,
+                set: (next) => {
+                    if (String(next) !== String(value)) writes += 1;
+                    value = String(next);
+                },
+            });
+        };
+        wrapText(button, 'title');
+        wrapText(button, 'textContent');
+
+        refreshMemberModelButtons();
+
+        assert.equal(writes, 0, 'a second pass on unchanged DOM wrote nothing');
     } finally {
         restore();
     }

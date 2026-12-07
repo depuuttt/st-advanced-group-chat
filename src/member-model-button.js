@@ -4,9 +4,15 @@
  * SillyTavern rebuilds that list from the `#group_member_template` block every
  * time the group editor renders, and it emits no event when it does, so the
  * button is re-added by a MutationObserver rather than by an event listener.
+ *
+ * The group the button reads and writes is the one the **group editor** shows
+ * (`getEditorGroupId`), not the open chat's `context.groupId`: the editor can
+ * display a different group than the chat, and a group being created has no
+ * chat at all.
  */
 
 import { getModelOverride, setModelOverride, getSettings } from './model-overrides.js';
+import { getEditorGroupId, onEditorGroupChange } from './editor-group.js';
 import { applyMaterialIcons } from './material-icons.js';
 
 const MODULE_NAME = 'st_advanced_group_chat';
@@ -26,6 +32,23 @@ let refreshScheduled = false;
 
 /** @type {{ handle: unknown, cancel: (handle: unknown) => void }|null} */
 let queuedRefresh = null;
+
+/**
+ * Releases the refresh subscription held while the feature is initialised.
+ *
+ * @type {(() => void)|null}
+ */
+let unsubscribeEditorGroup = null;
+
+/**
+ * Buttons this module created and still bound to their listeners. HTML clones
+ * (the group-editor popout copies the drawer markup) carry classes and
+ * attributes but not listeners, so this set separates a live button from a dead
+ * clone that must be replaced.
+ *
+ * @type {WeakSet<Element>}
+ */
+const liveButtons = new WeakSet();
 
 /**
  * Returns the live SillyTavern context, or `null` when it is unavailable.
@@ -152,7 +175,11 @@ export function handleButtonKeydown(event) {
 function applyButtonState(button, override) {
     const { hasOverride, title } = getButtonState(override);
 
-    button.title = title;
+    // Guarded write: this runs at observer rate, and a same-value `title`
+    // assignment still mutates the DOM and re-triggers the observer.
+    if (button.title !== title) {
+        button.title = title;
+    }
     button.classList.toggle(OVERRIDE_CLASS, hasOverride);
 }
 
@@ -168,13 +195,24 @@ export function refreshMemberModelButtons() {
     }
 
     const context = getContextOrNull();
-    const groupId = context?.groupId ?? null;
+    const groupId = getEditorGroupId();
     const settings = context ? getSettings() : null;
 
     for (const row of doc.querySelectorAll(MEMBER_ROW_SELECTOR)) {
         const memberId = resolveMemberAvatarId(row);
 
-        let button = row.querySelector(`.${BUTTON_CLASS}`);
+        // Reuse the live button; a dead clone (popout markup copy) is removed
+        // and replaced, because its listeners did not survive the copy. Same
+        // clone rule as the shared member-list toolbar.
+        let button = null;
+        for (const existing of row.querySelectorAll?.(`.${BUTTON_CLASS}`) ?? []) {
+            if (!button && liveButtons.has(existing)) {
+                button = existing;
+            } else {
+                existing.remove?.();
+            }
+        }
+
         if (!button) {
             const iconSlot = row.querySelector(ICON_SELECTOR);
             if (!iconSlot || !memberId) {
@@ -191,13 +229,14 @@ export function refreshMemberModelButtons() {
                 // document level; stopping the event keeps its member actions
                 // (remove, disable, reorder) from also firing.
                 event.stopPropagation();
-                openMemberModelInput(getContextOrNull()?.groupId ?? null, memberId);
+                openMemberModelInput(getEditorGroupId(), memberId);
             });
             button.addEventListener('keydown', (event) => {
                 if (handleButtonKeydown(event)) {
-                    openMemberModelInput(getContextOrNull()?.groupId ?? null, memberId);
+                    openMemberModelInput(getEditorGroupId(), memberId);
                 }
             });
+            liveButtons.add(button);
             // Keep the extension action at the start of the member controls,
             // before SillyTavern's built-in actions.
             iconSlot.prepend(button);
@@ -350,6 +389,7 @@ function handleMutations(mutations) {
  */
 export function initMemberModelButtons() {
     refreshMemberModelButtons();
+    unsubscribeEditorGroup ??= onEditorGroupChange(refreshMemberModelButtons);
 
     const doc = globalThis.document;
     if (typeof globalThis.MutationObserver === 'undefined' || !doc?.body) {
@@ -368,6 +408,9 @@ export function initMemberModelButtons() {
 export function disposeMemberModelButtons() {
     observer?.disconnect();
     observer = null;
+
+    unsubscribeEditorGroup?.();
+    unsubscribeEditorGroup = null;
 
     queuedRefresh?.cancel(queuedRefresh.handle);
     queuedRefresh = null;

@@ -8,6 +8,7 @@
 
 import { registerAppReady } from './src/extension-lifecycle.js';
 import { initRequestRouting, disposeRequestRouting } from './src/request-routing.js';
+import { initEditorGroup, disposeEditorGroup } from './src/editor-group.js';
 import { initMemberModelButtons, disposeMemberModelButtons } from './src/member-model-button.js';
 import { initHideMemberAvatars, disposeHideMemberAvatars } from './src/hide-member-avatars.js';
 import { initHideMemberTags, disposeHideMemberTags } from './src/hide-member-tags.js';
@@ -82,6 +83,12 @@ registerFeature({
     name: 'request-routing',
     init: initRequestRouting,
     dispose: disposeRequestRouting,
+});
+
+registerFeature({
+    name: 'editor-group',
+    init: initEditorGroup,
+    dispose: disposeEditorGroup,
 });
 
 registerFeature({

@@ -3,23 +3,23 @@
  * chips in that group's member lists (the group editor and its popout share the
  * markup).
  *
- * The toolbar strip, its MutationObserver + rAF refresh loop, and editor-group
- * tracking live in `member-list-toolbar.js`; this module is a contributor that
- * seats one button and applies the hidden state. Hiding is pure CSS: a class on
- * each `.rm_group_members` container collapses the `.tags_inline` chips, so
- * SillyTavern's row rebuilds cannot undo it. The rule is scoped to
- * `.tags_inline` inside the member list, so the tag filter box
- * (`.rm_tag_filter` / `.rm_tag_controls`) is never hidden.
+ * The toolbar strip and its MutationObserver + rAF refresh loop live in
+ * `member-list-toolbar.js`, and editor-group tracking in `editor-group.js`;
+ * this module is a contributor that seats one button and applies the hidden
+ * state. Hiding is pure CSS: a class on each `.rm_group_members` container
+ * collapses the `.tags_inline` chips, so SillyTavern's row rebuilds cannot undo
+ * it. The rule is scoped to `.tags_inline` inside the member list, so the tag
+ * filter box (`.rm_tag_filter` / `.rm_tag_controls`) is never hidden.
  */
 
 import { getSettings, getHideTags, setHideTags } from './model-overrides.js';
+import { getEditorGroupId } from './editor-group.js';
 import { translateText } from './member-model-button.js';
 import {
     registerToolbarButton,
     unregisterToolbarButton,
     syncMemberToolbar,
     createToggleButton,
-    getEditorGroupId,
 } from './member-list-toolbar.js';
 
 const BUTTON_CLASS = 'st-agc-hide-tags-button';
@@ -120,8 +120,8 @@ export function initHideMemberTags() {
 
 /**
  * Feature dispose: unregister this contributor. As the last contributor, the
- * shared module also removes the toolbar, disconnects the observer, and clears
- * the tracked editor group.
+ * shared module also removes the toolbar, disconnects the observer, and
+ * releases its editor-group subscription.
  *
  * @returns {void}
  */

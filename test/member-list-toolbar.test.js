@@ -8,10 +8,12 @@ import {
     unregisterToolbarButton,
     syncMemberToolbar,
     createToggleButton,
-    getEditorGroupId,
+} from '../src/member-list-toolbar.js';
+import {
     handleGroupSelected,
     __resetEditorGroupIdForTests,
-} from '../src/member-list-toolbar.js';
+    __getEditorGroupChangeListenerCountForTests,
+} from '../src/editor-group.js';
 
 const GROUP = 'group-1';
 
@@ -317,48 +319,46 @@ test('registering the same name twice creates one button and one observer', () =
     }
 });
 
-test('two contributors register behind a single groupSelected listener', () => {
+test('switching the editor group re-syncs the toolbar with the new group ID', () => {
     __resetEditorGroupIdForTests();
-    const a = makeContributor('a', 'st-agc-btn-a');
-    const b = makeContributor('b', 'st-agc-btn-b');
-    const { fake, restore } = installDocument();
-    try {
-        registerToolbarButton(a.spec);
-        registerToolbarButton(b.spec);
-        assert.equal(fake.state.listeners.get('groupSelected')?.length, 1, 'one groupSelected listener');
-    } finally {
-        unregisterToolbarButton('b');
-        unregisterToolbarButton('a');
-        restore();
-    }
-});
+    const container = makeMemberList();
+    const parent = makeElement();
+    parent.appendChild(container);
 
-test('getEditorGroupId prefers the editor selection and falls back to the chat group', () => {
-    __resetEditorGroupIdForTests();
-    const { fake, restore } = installDocument();
+    const { spec, updates } = makeContributor('a', 'st-agc-btn-a');
+    const { restore } = installDocument({ containers: [container] });
     try {
-        assert.equal(getEditorGroupId(), GROUP, 'falls back to the chat group');
-
+        registerToolbarButton(spec);
         handleGroupSelected({ detail: { id: 'group-2' } });
-        assert.equal(getEditorGroupId(), 'group-2');
 
-        // The chat's selected group moving must not override the editor's group.
-        fake.context.groupId = 'group-9';
-        assert.equal(getEditorGroupId(), 'group-2');
+        assert.equal(updates.at(-1).groupId, 'group-2', 'the toolbar saw the editor group change');
     } finally {
+        unregisterToolbarButton('a');
         __resetEditorGroupIdForTests();
         restore();
     }
 });
 
-test('handleGroupSelected with a null id falls back to the chat group', () => {
+test('contributor registration holds one editor-group subscription, released on last teardown', () => {
     __resetEditorGroupIdForTests();
-    const { fake, restore } = installDocument();
+    const a = makeContributor('a', 'st-agc-btn-a');
+    const b = makeContributor('b', 'st-agc-btn-b');
+    const { restore } = installDocument();
     try {
-        fake.context.groupId = 'group-5';
-        handleGroupSelected({ detail: { id: null } });
-        assert.equal(getEditorGroupId(), 'group-5');
+        registerToolbarButton(a.spec);
+        assert.equal(__getEditorGroupChangeListenerCountForTests(), 1, 'the first contributor subscribes');
+
+        registerToolbarButton(b.spec);
+        assert.equal(__getEditorGroupChangeListenerCountForTests(), 1, 'a second contributor reuses the subscription');
+
+        unregisterToolbarButton('a');
+        assert.equal(__getEditorGroupChangeListenerCountForTests(), 1, 'still subscribed while a contributor remains');
+
+        unregisterToolbarButton('b');
+        assert.equal(__getEditorGroupChangeListenerCountForTests(), 0, 'the last teardown releases the subscription');
     } finally {
+        unregisterToolbarButton('b');
+        unregisterToolbarButton('a');
         __resetEditorGroupIdForTests();
         restore();
     }
@@ -422,7 +422,7 @@ test('unregistering the last contributor tears the toolbar down', () => {
     parent.appendChild(container);
 
     const a = makeContributor('a', 'st-agc-btn-a');
-    const { fake, restore, cancelled, observers, getObserverCallback } = installDocument({
+    const { restore, cancelled, observers, getObserverCallback } = installDocument({
         containers: [container],
         rafImmediate: false,
     });
@@ -439,7 +439,7 @@ test('unregistering the last contributor tears the toolbar down', () => {
         assert.equal(parent._children.filter((c) => c.classList.contains(TOOLBAR_CLASS)).length, 0, 'the toolbar was removed');
         assert.ok(observers.every((o) => o.disconnected), 'the observer was disconnected');
         assert.ok(cancelled.includes(1), 'the queued refresh handle 1 was cancelled');
-        assert.equal(fake.state.listeners.get('groupSelected')?.length ?? 0, 0, 'the groupSelected listener was removed');
+        assert.equal(__getEditorGroupChangeListenerCountForTests(), 0, 'the editor-group subscription was released');
     } finally {
         unregisterToolbarButton('a');
         restore();
@@ -469,6 +469,31 @@ test('register, unregister, register again yields one button and one active obse
     } finally {
         unregisterToolbarButton('a');
         restore();
+    }
+});
+
+test('a later registration retries the observer when the first had no document', () => {
+    __resetEditorGroupIdForTests();
+    const previousDocument = globalThis.document;
+    const originalWarn = console.warn;
+    console.warn = () => {};
+    delete globalThis.document;
+    const a = makeContributor('a', 'st-agc-btn-a');
+    const b = makeContributor('b', 'st-agc-btn-b');
+    registerToolbarButton(a.spec);
+    const { restore, getObserverCount } = installDocument();
+    try {
+        registerToolbarButton(b.spec);
+
+        assert.equal(getObserverCount(), 1, 'the observer started once the document appeared');
+    } finally {
+        unregisterToolbarButton('b');
+        unregisterToolbarButton('a');
+        console.warn = originalWarn;
+        __resetEditorGroupIdForTests();
+        restore();
+        if (previousDocument === undefined) delete globalThis.document;
+        else globalThis.document = previousDocument;
     }
 });
 

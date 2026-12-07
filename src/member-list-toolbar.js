@@ -17,11 +17,14 @@
  */
 
 import { getSettings } from './model-overrides.js';
+import { getEditorGroupId, onEditorGroupChange } from './editor-group.js';
 import { handleButtonKeydown, mutationsTouchMemberList } from './member-model-button.js';
 
 const MODULE_NAME = 'st_advanced_group_chat';
 
+/** Selector for a member list container (the editor's and its popout's). */
 export const MEMBER_LIST_SELECTOR = '.rm_group_members';
+/** Class for the shared toolbar strip inserted above each member list. */
 export const TOOLBAR_CLASS = 'st-agc-member-toolbar';
 
 const MATERIAL_CLASS = 'st-agc-material-icon';
@@ -56,62 +59,18 @@ const liveButtons = new WeakSet();
 const liveToolbars = new WeakSet();
 
 /**
- * The group whose member list the editor last rendered. SillyTavern's
- * `context.groupId` is the group whose *chat* is open, which is not always the
- * group on screen in the editor (and is null while creating a new group), so
- * the editor's own selection is tracked from its `groupSelected` event.
+ * Releases this module's subscription to editor-group changes, held while at
+ * least one contributor is registered.
  *
- * @type {string|null}
+ * @type {(() => void)|null}
  */
-let editorGroupId = null;
+let unsubscribeEditorGroup = null;
 
 /** @type {boolean} */
 let refreshScheduled = false;
 
 /** @type {{ handle: unknown, cancel: (handle: unknown) => void }|null} */
 let queuedRefresh = null;
-
-/**
- * Returns the live SillyTavern context, or `null` when it is unavailable.
- *
- * @returns {object|null} SillyTavern context.
- */
-function getContextOrNull() {
-    try {
-        return globalThis.SillyTavern?.getContext?.() ?? null;
-    } catch (error) {
-        console.warn(`[${MODULE_NAME}] Could not read the SillyTavern context`, error);
-        return null;
-    }
-}
-
-/**
- * Records the group the editor just selected, then re-syncs the toolbar.
- *
- * Subscribed to SillyTavern's `groupSelected` event, which carries
- * `{ detail: { id, group } }` with the editor's group id (null while creating
- * a new group).
- *
- * @param {{ detail?: { id?: unknown } }} [event] Event payload.
- * @returns {void}
- */
-export function handleGroupSelected(event) {
-    const id = event?.detail?.id;
-    editorGroupId = typeof id === 'string' && id ? id : null;
-    syncMemberToolbar();
-}
-
-/**
- * Returns the group whose member list the editor is showing.
- *
- * Prefers the editor's last `groupSelected` id; falls back to the chat's
- * selected group when the editor has not selected one yet.
- *
- * @returns {string|null} Group ID, or null when neither is known.
- */
-export function getEditorGroupId() {
-    return editorGroupId ?? getContextOrNull()?.groupId ?? null;
-}
 
 /**
  * Creates a fresh toolbar container (no listeners — contributors append their
@@ -305,19 +264,13 @@ function handleMutations(mutations) {
 }
 
 /**
- * Starts watching for member-list re-renders and the editor's group selection.
- * Idempotent: the observer and listener are attached once.
+ * Starts watching for member-list re-renders and editor-group changes.
+ * Idempotent: the observer and subscription are attached once.
  *
  * @returns {void}
  */
 function startObserving() {
-    const context = getContextOrNull();
-    const { eventSource, eventTypes } = context ?? {};
-    const groupSelected = eventTypes?.GROUP_SELECTED ?? 'groupSelected';
-
-    if (eventSource?.on) {
-        eventSource.on(groupSelected, handleGroupSelected);
-    }
+    unsubscribeEditorGroup ??= onEditorGroupChange(syncMemberToolbar);
 
     const doc = globalThis.document;
     if (typeof globalThis.MutationObserver === 'undefined' || !doc?.body) {
@@ -335,8 +288,8 @@ function startObserving() {
 
 /**
  * Registers a toolbar contributor. Idempotent by `spec.name`. The first
- * contributor starts the observer and the `groupSelected` listener; every
- * registration runs a sync so the new button appears at once.
+ * contributor starts the observer and the editor-group change subscription;
+ * every registration runs a sync so the new button appears at once.
  *
  * @param {{ name: string, buttonClass: string, createButton: (doc: Document) => Element, update: (button: Element, container: Element, groupId: string|null, settings: object|null) => void, cleanup?: (container: Element) => void }} spec Contributor.
  * @returns {void}
@@ -352,7 +305,7 @@ export function registerToolbarButton(spec) {
         contributors.set(spec.name, spec);
     }
 
-    if (isFirst) {
+    if (isFirst || !observer) {
         startObserving();
     }
 
@@ -362,9 +315,8 @@ export function registerToolbarButton(spec) {
 /**
  * Unregisters a contributor: removes its buttons and calls its `cleanup` on
  * every member list. When the last contributor leaves, the toolbar is torn down
- * entirely — all toolbars removed, the observer disconnected, the
- * `groupSelected` listener removed, the queued refresh cancelled, and the
- * tracked editor group cleared.
+ * entirely — all toolbars removed, the observer disconnected, the editor-group
+ * subscription released, and the queued refresh cancelled.
  *
  * @param {string} name Contributor name passed to `registerToolbarButton`.
  * @returns {void}
@@ -399,28 +351,12 @@ export function unregisterToolbarButton(name) {
     observer?.disconnect();
     observer = null;
 
-    const context = getContextOrNull();
-    const { eventSource, eventTypes } = context ?? {};
-    const groupSelected = eventTypes?.GROUP_SELECTED ?? 'groupSelected';
-    if (eventSource?.removeListener) {
-        eventSource.removeListener(groupSelected, handleGroupSelected);
-    }
+    unsubscribeEditorGroup?.();
+    unsubscribeEditorGroup = null;
 
     // Invalidate a pending rAF callback: it captures `run`, which must not
     // re-sync (and re-create buttons) after the last contributor leaves.
     queuedRefresh?.cancel(queuedRefresh.handle);
     queuedRefresh = null;
     refreshScheduled = false;
-
-    editorGroupId = null;
-}
-
-/**
- * Test-only: clears the tracked editor group so module-level state does not
- * leak between tests in the same process.
- *
- * @returns {void}
- */
-export function __resetEditorGroupIdForTests() {
-    editorGroupId = null;
 }

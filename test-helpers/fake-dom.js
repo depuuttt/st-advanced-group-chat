@@ -14,6 +14,22 @@
 import { createFakeSillyTavern } from './fake-sillytavern.js';
 
 /**
+ * Collects a root's descendants matching a class, in document (pre-order) order.
+ *
+ * @param {object} root Element to search under; the root itself is never matched.
+ * @param {string} cls Class name without the leading dot.
+ * @param {object[]} [out] Accumulator.
+ * @returns {object[]} Matching descendants.
+ */
+function collectDescendantsByClass(root, cls, out = []) {
+    for (const child of root._children ?? []) {
+        if (child.classList.contains(cls)) out.push(child);
+        collectDescendantsByClass(child, cls, out);
+    }
+    return out;
+}
+
+/**
  * A fake DOM element carrying only what the module reads: class list, attributes,
  * children, parent/nextElementSibling links, and the insertion/removal methods.
  *
@@ -40,6 +56,7 @@ export function makeElement(tag = 'div') {
         tagName: tag,
         textContent: '',
         title: '',
+        dataset: {},
         _children: children,
         _listeners: [],
         _removed: false,
@@ -90,11 +107,11 @@ export function makeElement(tag = 'div') {
         },
         querySelector: (sel) => {
             const cls = sel.startsWith('.') ? sel.slice(1) : null;
-            return cls ? children.find((c) => c.classList.contains(cls)) ?? null : null;
+            return cls ? collectDescendantsByClass(el, cls)[0] ?? null : null;
         },
         querySelectorAll: (sel) => {
             const cls = sel.startsWith('.') ? sel.slice(1) : null;
-            return cls ? children.filter((c) => c.classList.contains(cls)) : [];
+            return cls ? collectDescendantsByClass(el, cls) : [];
         },
         click() {
             for (const { type, fn } of el._listeners) {
