@@ -1,0 +1,2 @@
+# Keeps this empty folder in git so the 02_build contract's plan input path resolves in fresh clones.
+# A plan.md here is written by superpowers:writing-plans for the current run; this placeholder does not count as one.
