@@ -8,7 +8,7 @@
 
 **Tech Stack:** Markdown ICM contracts (`CONTEXT.md` files), Claude Code project skill, Superpowers skills, `python -I _tools/links.py` (link/input checker), `npm test` (Node built-in test runner).
 
-**Spec:** [2026-12-09-icm-superpowers-collaboration-design.md](../../../superpowers/specs/2026-12-09-icm-superpowers-collaboration-design.md)
+**Spec:** `docs/superpowers/specs/2026-12-09-icm-superpowers-collaboration-design.md` (bootstrap design doc, removed after implementation — see git history)
 
 ## Global Constraints
 
