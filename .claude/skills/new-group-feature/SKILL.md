@@ -5,7 +5,7 @@ description: Scaffold a new SillyTavern group-chat feature for this extension �
 
 # New group-chat feature
 
-The recipe below is the `02_build` stage of `docs/pipeline/` in condensed form; it is the contract, not a suggestion. Read `docs/architecture.md`, `docs/conventions.md`, and `docs/testing.md` before deviating.
+The recipe below is the `02_build` stage of `docs/pipeline/` in condensed form; it is the contract, not a suggestion. Read `docs/architecture.md`, `docs/conventions.md`, and `docs/testing.md` before deviating. Inside `02_build`, Superpowers `test-driven-development` — and, for multi-task plans, `executing-plans`/`subagent-driven-development` working from `docs/pipeline/02_build/output/plan.md` — layer onto this recipe; they do not replace it. The mapping lives in `docs/pipeline/CONTEXT.md`.
 
 ## Recipe
 
