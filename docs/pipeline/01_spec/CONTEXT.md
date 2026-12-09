@@ -10,12 +10,14 @@ One job: turn the request into a short spec a person can correct while it is sti
 Do NOT load: `src/`, other stages' contracts, the whole `docs/` shelf.
 
 ## Process
-1. If the request is ambiguous about behavior or scope, stop and ask.
-2. Write the spec: what the feature does, where it sits (a new `src/` module), what it must not touch, acceptance criteria, and a sketch of the README wording.
-3. Keep it under one screen — a spec is a boundary, not a design document.
+1. If the request is ambiguous about behavior or scope, stop and ask. (The conversation is `superpowers:brainstorming`, named in `../CONTEXT.md`.)
+2. Write the spec: what the feature does, where it sits (a new `src/` module), what it must not touch, acceptance criteria, and a sketch of the README wording. For a project or a real choice, add **Why, and approaches considered** — intent, goals/non-goals, alternatives, the pick and its tradeoff; omit it for a small change with one sensible way.
+3. Keep the boundary sections under one screen — a spec is a boundary, not a design document. The decision sections appear only when there is a real decision in them. The owner's yes on this file is both the design approval and this stage's check — there is no second approval.
 
 ## Outputs
 - `spec.md` -> `output/`
+
+This file is also the brainstorming design doc. The repo home `output/spec.md` overrides Superpowers' default `docs/superpowers/specs/` folder — no feature spec is written there.
 
 ## Check
 You (the owner) read it and say yes — edit in place; the next stage reads whatever is here.
