@@ -23,12 +23,15 @@ A work-in-progress SillyTavern UI extension that adds features to group chats (f
 | Task | Read | Stop at |
 |---|---|---|
 | add a group-chat feature | [docs/pipeline/](docs/pipeline/CONTEXT.md), stage 01 | each stage's own check |
+| work via Superpowers skills (brainstorming → plans → build) | [docs/pipeline/CONTEXT.md](docs/pipeline/CONTEXT.md#skills-inside-the-stages), then that stage's contract | that stage's own check |
 | understand the extension's structure | [docs/architecture.md](docs/architecture.md) | — |
 | code style, error handling, DOM rules | [docs/conventions.md](docs/conventions.md) | — |
 | run or extend the tests | `npm test`; [docs/testing.md](docs/testing.md) | suite green |
 | UI renders but real clicks do nothing | [docs/debugging-playbook.md](docs/debugging-playbook.md) | the playbook's recipe |
 | verify against the real SillyTavern install | [docs/pipeline/04_verify](docs/pipeline/04_verify/CONTEXT.md) | **approval-gated: ask the user first, every time** |
 | cross-file questions (who calls X, what breaks) | jcodemunch MCP: `route` / `menu` / `order` | — |
+
+Where a Superpowers skill and a docs contract disagree, the contract — and the stricter gate — wins (Superpowers itself defers to user instructions over skills).
 
 jcodemunch (repo id `depuuttt/st-advanced-group-chat`) indexes every `.js` symbol; **markdown is invisible to it** — use Grep/Read in `docs/`. Re-index after non-trivial edits: `order("index_folder", { path: ".", allow_state_change: true })`.
 
