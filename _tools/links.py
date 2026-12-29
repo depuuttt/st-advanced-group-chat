@@ -13,6 +13,11 @@ folder named with --skip:
   - backticked paths in list items under an Inputs heading, relative to the file or to ROOT.
     A reference (every-run) input must exist; any other input passes if its folder exists,
     since this run's output may not be made yet.
+  - pipeline artifacts (docs/pipeline/*/output/spec.md|plan.md|check.md, when present):
+    each must carry a `feature: <slug>` tag in its first lines, and all tags present must agree.
+  - archived pipeline artifacts (docs/pipeline/history/<slug>/spec.md|check.md): the check
+    must start with `pass`, every tag must equal the folder slug, and no feature may be both
+    archived and still in the output slots (move, never copy).
 Fenced code blocks are skipped.
 
 --graph FILE also writes the graph it walked, one JSON object per line: first the root (relative
@@ -37,6 +42,12 @@ TICK = re.compile(r"`([^`\s]+)`")
 HEADING = re.compile(r"^(#{1,6})\s+(.*?)\s*#*\s*$")
 LINK_KEYS = re.compile(r"^(?:consumes|produces):\s*(.+)$", re.M)
 IMPORT = re.compile(r"^@(\S+\.md)\s*$")
+FEATURE = re.compile(r"^feature:\s*([A-Za-z0-9][\w-]*)\s*$")
+PIPELINE_ARTIFACTS = [
+    "docs/pipeline/01_spec/output/spec.md",
+    "docs/pipeline/02_build/output/plan.md",
+    "docs/pipeline/04_verify/output/check.md",
+]
 
 
 def front_matter(text):
@@ -60,6 +71,14 @@ def field(front, name):
         except ValueError:
             return v[1:-1]
     return v[1:-1] if len(v) > 1 and v[0] == v[-1] == "'" else v
+
+
+def feature_tag(f):
+    for line in f.read_text(encoding="utf-8-sig", errors="replace").splitlines()[:6]:
+        m = FEATURE.match(line.strip())
+        if m:
+            return m.group(1)
+    return ""
 
 
 def lines_outside_fences(body):
@@ -141,6 +160,40 @@ def main():
                         broken.append(f"{rel}: input `{p}`")
         nodes.append({"node": rel, "type": field(front, "type"), "title": title or f.stem,
                       "description": field(front, "description"), "tags": field(front, "tags")})
+
+    tags = {}
+    for rel in PIPELINE_ARTIFACTS:
+        f = root / rel
+        if not f.is_file():
+            continue
+        checked += 1
+        tag = feature_tag(f)
+        if tag:
+            tags[f.stem] = tag
+        else:
+            broken.append(f"{rel}: missing feature tag")
+    if len(set(tags.values())) > 1:
+        detail = ", ".join(f"{name}={tag}" for name, tag in sorted(tags.items()))
+        broken.append(f"pipeline artifacts disagree on feature ({detail})")
+
+    history = root / "docs/pipeline/history"
+    if history.is_dir():
+        for folder in sorted(p for p in history.iterdir() if p.is_dir()):
+            slug = folder.name
+            for name in ("spec.md", "check.md"):
+                f = folder / name
+                if not f.is_file():
+                    continue
+                checked += 1
+                tag = feature_tag(f)
+                if not tag:
+                    broken.append(f"{f.relative_to(root).as_posix()}: missing feature tag")
+                elif tag != slug:
+                    broken.append(f"{f.relative_to(root).as_posix()}: feature tag {tag!r} does not match its history folder {slug!r}")
+                if name == "check.md" and not f.read_text(encoding="utf-8-sig", errors="replace").lstrip().startswith("pass"):
+                    broken.append(f"{f.relative_to(root).as_posix()}: archived check must start with pass")
+                if tag and tag in tags.values():
+                    broken.append(f"{f.relative_to(root).as_posix()}: feature {tag!r} is both archived and in the output slots (move, never copy)")
 
     if graph_out:
         try:

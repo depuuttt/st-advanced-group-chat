@@ -1,4 +1,5 @@
 pass
+feature: editor-group-correction
 
 # editor-group correction — verification
 

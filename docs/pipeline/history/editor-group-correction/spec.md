@@ -1,3 +1,5 @@
+feature: editor-group-correction
+
 # spec — editor-group correction for the member model button
 
 ## What it does

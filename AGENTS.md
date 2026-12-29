@@ -13,8 +13,8 @@ A work-in-progress SillyTavern UI extension that adds features to group chats (f
 | `index.js`, `src/`, `style.css`, `fonts/` | the product: the extension as shipped |
 | `test/`, `test-helpers/` | the suite and its fakes |
 | `docs/` | the factory shelf: [architecture](docs/architecture.md), [conventions](docs/conventions.md), [testing](docs/testing.md), [debugging playbook](docs/debugging-playbook.md) |
-| `docs/pipeline/` | the feature pipeline: spec → build → document → verify |
-| `_tools/` | `links.py` — checks every link and input path in the contracts resolves |
+| `docs/pipeline/` | the feature pipeline: spec → build → document → verify; completed features archived in `docs/pipeline/history/` |
+| `_tools/` | `links.py` — checks every link and input path in the contracts resolves, and that live and archived spec/plan/check belong to one feature |
 | `README.md` | user-facing docs, asserted by `test/readme.test.js` |
 | `LOCAL.md` | gitignored, machine-local pointers (SillyTavern checkout) — read it first if present |
 
@@ -28,7 +28,7 @@ A work-in-progress SillyTavern UI extension that adds features to group chats (f
 | code style, error handling, DOM rules | [docs/conventions.md](docs/conventions.md) | — |
 | run or extend the tests | `npm test`; [docs/testing.md](docs/testing.md) | suite green |
 | UI renders but real clicks do nothing | [docs/debugging-playbook.md](docs/debugging-playbook.md) | the playbook's recipe |
-| verify against the real SillyTavern install | [docs/pipeline/04_verify](docs/pipeline/04_verify/CONTEXT.md) | **approval-gated: ask the user first, every time** |
+| verify against the real SillyTavern install | [docs/pipeline/04_verify](docs/pipeline/04_verify/CONTEXT.md) | **approval-gated: ask the user first (one approval covers one feature in one working session)** |
 | cross-file questions (who calls X, what breaks) | jcodemunch MCP: `route` / `menu` / `order` | — |
 
 Where a Superpowers skill and a docs contract disagree, the contract — and the stricter gate — wins (Superpowers itself defers to user instructions over skills).
